@@ -150,7 +150,8 @@ public class HWListener extends BroadcastReceiver implements MediaPlayerStateLis
       if (durationMs > 0)
         actions |= PlaybackState.ACTION_SEEK_TO;
       state.setActions(actions);
-      state.addCustomAction("shuffle", shuffle ? "Shuffle on" : "Shuffle off", R.drawable.ic_shuffle);
+      state.addCustomAction("shuffle", shuffle ? "Shuffle on" : "Shuffle off",
+          shuffle ? R.drawable.ic_shuffle_on : R.drawable.ic_shuffle);
       state.addCustomAction("close", "Close", R.drawable.ic_close);
 
       final int playbackState = playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;

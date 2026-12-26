@@ -268,8 +268,8 @@
         a:id="@+id/mini_shuffle"
         a:layout_width="38dp"
         a:layout_height="38dp"
-        a:background="?android:attr/selectableItemBackground"
-        a:contentDescription="Shuffle"
+        a:background="@drawable/bg_shuffle_button"
+        a:contentDescription="Shuffle off"
         a:padding="8dp"
         a:scaleType="fitCenter"
         a:src="@drawable/ic_shuffle" />

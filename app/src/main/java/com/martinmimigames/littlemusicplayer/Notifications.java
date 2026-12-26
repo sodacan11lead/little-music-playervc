@@ -99,7 +99,8 @@ class Notifications {
       builder.addAction(playing ? R.drawable.ic_pause : R.drawable.ic_play,
           playing ? "Pause" : "Play", playPauseIntent);
       builder.addAction(R.drawable.ic_next, "Next", nextIntent);
-      builder.addAction(R.drawable.ic_shuffle, shuffle ? "Shuffle on" : "Shuffle off", shuffleIntent);
+      builder.addAction(shuffle ? R.drawable.ic_shuffle_on : R.drawable.ic_shuffle,
+          shuffle ? "Shuffle on" : "Shuffle off", shuffleIntent);
       builder.addAction(R.drawable.ic_close, "Close", killIntent);
     }
 
@@ -133,7 +134,7 @@ class Notifications {
     if (shuffle) {
       if (text.length() > 0)
         text.append(" · ");
-      text.append("Shuffle");
+      text.append("Shuffle on");
     }
     if (text.length() == 0) {
       text.append(playing ? "Playing" : "Paused");

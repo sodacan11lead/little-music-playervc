@@ -402,6 +402,9 @@ public class Launcher extends Activity {
         miniNext.setEnabled(state.hasNext);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB)
             miniNext.setAlpha(state.hasNext ? 1f : 0.35f);
+        miniShuffle.setSelected(state.shuffle);
+        miniShuffle.setImageResource(state.shuffle ? R.drawable.ic_shuffle_on : R.drawable.ic_shuffle);
+        miniShuffle.setContentDescription(state.shuffle ? "Shuffle on" : "Shuffle off");
         miniShuffle.setColorFilter(state.shuffle ? colorAccent : colorSecondary, PorterDuff.Mode.SRC_ATOP);
         if (state.durationMs > 0) {
             final long progress = state.positionMs * 1000 / state.durationMs;
