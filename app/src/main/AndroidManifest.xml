@@ -7,7 +7,6 @@
 
   <uses-permission a:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission a:name="android.permission.FOREGROUND_SERVICE"/>
-  <uses-permission a:name="android.permission.INTERNET"/>
   <uses-permission a:name="android.permission.READ_EXTERNAL_STORAGE"
                    a:maxSdkVersion="32"/>
   <uses-permission a:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
@@ -20,16 +19,7 @@
     a:resizeableActivity="true"
     a:restoreAnyVersion="true"
     a:theme="@style/app_theme"
-    a:usesCleartextTraffic="true"
     tools:targetApi="n">
-
-    <receiver
-      a:name=".HWListener"
-      a:exported="true">
-      <intent-filter>
-        <action a:name="android.intent.action.MEDIA_BUTTON" />
-      </intent-filter>
-    </receiver>
 
     <service
       a:name=".Service"
@@ -56,7 +46,6 @@
 
         <data a:mimeType="audio/*" />
         <data a:mimeType="video/*" />
-        <data a:mimeType="text/plain" />
       </intent-filter>
     </activity>
   </application>

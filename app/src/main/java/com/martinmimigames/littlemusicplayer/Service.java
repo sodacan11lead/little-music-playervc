@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -14,12 +16,8 @@ import android.os.IBinder;
 import android.os.Looper;
 
 import java.io.IOException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
-
-import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLHandshakeException;
 
 /**
  * service for playing music
@@ -42,6 +40,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     private int playToken;
 
     private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
     private boolean hasAudioFocus;
     private boolean resumeOnFocusGain;
     private boolean noisyReceiverRegistered;
@@ -104,8 +103,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         hwListener.create();
         notifications.create();
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.FROYO)
-            registerNoisyReceiver();
+        registerNoisyReceiver();
 
         super.onCreate();
     }
@@ -124,24 +122,29 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         }
     }
 
-    @SuppressWarnings("deprecation")
     private boolean requestAudioFocus() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.FROYO)
-            return true;
         if (hasAudioFocus)
             return true;
         if (audioManager == null)
             return true;
-        final int result = audioManager.requestAudioFocus(
-                focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        if (audioFocusRequest == null) {
+            final AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+            audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(attributes)
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build();
+        }
+        final int result = audioManager.requestAudioFocus(audioFocusRequest);
         hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         return hasAudioFocus;
     }
 
-    @SuppressWarnings("deprecation")
     private void abandonAudioFocus() {
-        if (hasAudioFocus && Build.VERSION.SDK_INT >= Build.VERSION_CODES.FROYO && audioManager != null)
-            audioManager.abandonAudioFocus(focusListener);
+        if (hasAudioFocus && audioManager != null && audioFocusRequest != null)
+            audioManager.abandonAudioFocusRequest(audioFocusRequest);
         hasAudioFocus = false;
         resumeOnFocusGain = false;
     }
@@ -176,8 +179,30 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         playlist.clear();
         playOrder.clear();
         orderPosition = -1;
-        notifications.cancel();
 
+        if (ACTION_PLAY_LIBRARY.equals(action)) {
+            final long songId = intent.getLongExtra(EXTRA_SONG_ID, -1);
+            final int token = playToken;
+            final Context appContext = getApplicationContext();
+            new Thread(() -> {
+                final ArrayList<Library.Song> songs = Library.load(appContext);
+                mainHandler.post(() -> {
+                    if (token != playToken)
+                        return;
+                    final int startIndex = buildLibraryPlaylist(songs, songId);
+                    if (playlist.isEmpty()) {
+                        Exceptions.throwError(this, "No playable audio found.");
+                        stopSelf();
+                        return;
+                    }
+                    buildPlayOrder(startIndex);
+                    playCurrentEntry();
+                });
+            }, "library-loader").start();
+            return;
+        }
+
+        notifications.cancel();
         int startIndex = 0;
         switch (action) {
             case Intent.ACTION_VIEW -> {
@@ -186,12 +211,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
                     playlist.generate(data);
             }
             case Intent.ACTION_SEND -> {
-                final String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-                final Uri stream;
-                if (text != null)
-                    stream = Uri.parse(text);
-                else
-                    stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                final Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (stream != null)
                     playlist.generate(stream);
             }
@@ -200,7 +220,6 @@ public class Service extends android.app.Service implements MediaPlayerStateList
                 if (streams != null)
                     playlist.generate(streams);
             }
-            case ACTION_PLAY_LIBRARY -> startIndex = generateLibraryPlaylist(intent.getLongExtra(EXTRA_SONG_ID, -1));
             default -> {
             }
         }
@@ -214,8 +233,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         playCurrentEntry();
     }
 
-    private int generateLibraryPlaylist(long songId) {
-        final ArrayList<Library.Song> songs = Library.load(this);
+    private int buildLibraryPlaylist(ArrayList<Library.Song> songs, long songId) {
         if (songs.isEmpty())
             return 0;
         int start = 0;
@@ -378,36 +396,6 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         refreshPlaybackUi(false);
     }
 
-    /**
-     * Try to upgrade an http stream to https without blocking the main thread.
-     * Called from a background resolver thread.
-     */
-    private Uri getStreamUri(Uri location) {
-        final String original = String.valueOf(location);
-        if (!original.startsWith("http://"))
-            return location;
-        HttpsURLConnection connection = null;
-        try {
-            final URL url = new URL("https://" + original.substring("http://".length()));
-            connection = (HttpsURLConnection) url.openConnection();
-            connection.setConnectTimeout(3000);
-            connection.setReadTimeout(3000);
-            connection.connect();
-            return Uri.parse(url.toString());
-        } catch (SSLHandshakeException ignored) {
-            return location;
-        } catch (IOException | RuntimeException ignored) {
-            return location;
-        } finally {
-            if (connection != null) {
-                try {
-                    connection.disconnect();
-                } catch (Exception ignored) {
-                }
-            }
-        }
-    }
-
     private void playCurrentEntry() {
         final Playlist.Entry entry = currentEntry();
         if (entry == null || entry.location == null) {
@@ -417,22 +405,6 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         if (!requestAudioFocus()) {
             Exceptions.throwError(this, Exceptions.AudioFocus);
             onMediaPlayerDestroy();
-            return;
-        }
-        if ("http".equals(entry.location.getScheme())) {
-            final int token = ++playToken;
-            refreshPlaybackUi(true);
-            new Thread(() -> {
-                final Uri resolved = getStreamUri(entry.location);
-                mainHandler.post(() -> {
-                    if (token != playToken || audioPlayer != null)
-                        return;
-                    entry.location = resolved;
-                    if ("http".equals(resolved.getScheme()))
-                        Exceptions.throwError(this, Exceptions.UsingHttp);
-                    startAudio(entry);
-                });
-            }, "stream-resolver").start();
             return;
         }
         startAudio(entry);
@@ -495,7 +467,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 startForeground(Notifications.NOTIFICATION_ID, notifications.notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ECLAIR)
+            else
                 startForeground(Notifications.NOTIFICATION_ID, notifications.notification);
         }
     }

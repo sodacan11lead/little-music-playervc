@@ -13,7 +13,7 @@ A mini, simple, yet compatible notification-based audio player.
 Open-sourced and publicly-viewable code for anyone worrying about being locked in or privacy
 invasion.
 
-Supports Android 1.0+
+Supports Android 8.0+
 
 It allows you to play audio and video files, like how you expected to. Most importantly it is
 designed in hope to make it compatible with different Android versions.
@@ -60,7 +60,6 @@ permission if the permission is not granted.
 
 - Folder-based playback on Android 5.0+
 - Temporary queue via multi-share function
-- Audio stream URLs (```http```/```https```)
 
 ## Features
 
@@ -75,11 +74,11 @@ permission if the permission is not granted.
 - Compact
 
   Less than half a MB in size, one of the tiniest audio player apps on Android! No need to worry
-  about bloated apps again. (Currently less than 30 KB)
+  about bloated apps again. (Currently less than 100 KB)
 
 - Unbelievably compatible
 
-  Strangely addicted to support, we believe that nobody should be excluded due to an older device. Therefore we have theoretical support starting all the way back from Android 1.0, and tested support on Android 2.3 and above. Isn't it amazing?
+  Strangely addicted to support, we believe that nobody should be excluded due to an older device. Therefore the app supports Android 8.0 and above. Isn't it amazing?
 
 - Clean & Simple
 
@@ -106,17 +105,10 @@ We use the foreground service permission to provide audio playing while using ot
 We use the notification permission for displaying playback control, as we are mainly a notification
 based music player.
 
-We use the internet permission to allow for audio streaming, however such function is still being
-developed, and can be buggy.
-
 We use the read storage/audio permission to open the audio files.
 Required for older devices.
 
 We use the audio settings permission for the equalizer.
-
-(Beta function)
-
-Share a url containing a media file to Little Music Player to stream it.
 
 ## Development
 
@@ -128,9 +120,6 @@ git clone https://github.com/martinmimigames/little-music-player
 
 # enter the project directory
 cd little-music-player
-
-# gets the mg.util library
-git submodule update --init
 ```
 
 To compile the app, run the following:
@@ -139,7 +128,7 @@ To compile the app, run the following:
 ./gradlew assembleDebug
 ```
 
-You will need a `keystore.properties` file on the **ROOT FOLDER** of the project.
+You can optionally add a `keystore.properties` file on the **ROOT FOLDER** of the project to sign with your own key.
 
 See [Dockerfile](/Dockerfile) for more details.
 
@@ -176,11 +165,10 @@ You can submit issues the following ways:
   - Added permission blocks at the bottom of activity
 
 - v2.11
-  - New loop function for non-streaming audio
+  - New loop function for local audio
   - Skip button for playback
 - v2.10
-  - Support internet streaming (new internet permission)
-  - Added required permissions for notifications (Android 13+)
+    - Added required permissions for notifications (Android 13+)
   - Better error reporting
   - Fixed audio player null when destroying
   - Fix spelling mistake

@@ -1,7 +1,6 @@
 package com.martinmimigames.littlemusicplayer;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -52,7 +51,6 @@ public class Launcher extends Activity {
     private static final int FOLDER_REQUEST_CODE = 44130841;
     private static final int AUDIO_PERMISSION_REQUEST_CODE = 44130842;
 
-    @SuppressLint("InlinedApi")
     private static final String[] FOLDER_PROJECTION = {
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_MIME_TYPE
@@ -108,11 +106,8 @@ public class Launcher extends Activity {
         onIntent(getIntent());
     }
 
-    @SuppressWarnings("deprecation")
     private int color(int resId) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-            return getResources().getColor(resId, getTheme());
-        return getResources().getColor(resId);
+        return getResources().getColor(resId, getTheme());
     }
 
     private void setupViews() {
@@ -126,13 +121,11 @@ public class Launcher extends Activity {
             startActivityForResult(fileIntent, Launcher.FILE_REQUEST_CODE);
         });
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            findViewById(R.id.folder_opener).setVisibility(View.VISIBLE);
-            findViewById(R.id.folder_opener).setOnClickListener(v -> {
-                final Intent folderIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                startActivityForResult(folderIntent, Launcher.FOLDER_REQUEST_CODE);
-            });
-        }
+        findViewById(R.id.folder_opener).setVisibility(View.VISIBLE);
+        findViewById(R.id.folder_opener).setOnClickListener(v -> {
+            final Intent folderIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            startActivityForResult(folderIntent, Launcher.FOLDER_REQUEST_CODE);
+        });
 
         findViewById(R.id.settings_button).setOnClickListener(v -> openSettings());
         findViewById(R.id.search_button).setOnClickListener(v -> toggleSearch());
@@ -237,24 +230,15 @@ public class Launcher extends Activity {
     private static String requiredAudioPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             return Manifest.permission.READ_MEDIA_AUDIO;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-            return Manifest.permission.READ_EXTERNAL_STORAGE;
-        return null;
+        return Manifest.permission.READ_EXTERNAL_STORAGE;
     }
 
     private boolean hasAudioPermission() {
-        final String permission = requiredAudioPermission();
-        if (permission == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M)
-            return true;
-        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(requiredAudioPermission()) == PackageManager.PERMISSION_GRANTED;
     }
 
     private void onPermissionButton() {
         final String permission = requiredAudioPermission();
-        if (permission == null) {
-            loadSongs();
-            return;
-        }
         if (permissionRequested && !shouldShowRequestPermissionRationale(permission)) {
             openAppSettings();
             return;
@@ -297,9 +281,7 @@ public class Launcher extends Activity {
         updateLibraryCount();
         libraryStatus.setText("Allow access to your music to list the songs on this device.");
         final String permission = requiredAudioPermission();
-        final boolean mustOpenSettings = permission != null
-                && permissionRequested
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        final boolean mustOpenSettings = permissionRequested
                 && !shouldShowRequestPermissionRationale(permission);
         libraryPermission.setText(mustOpenSettings ? "Open app settings" : "Allow music access");
         libraryPermission.setVisibility(View.VISIBLE);
@@ -401,8 +383,7 @@ public class Launcher extends Activity {
         miniPlay.setImageResource(state.playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniPlay.setContentDescription(state.playing ? "Pause" : "Play");
         miniNext.setEnabled(state.hasNext);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB)
-            miniNext.setAlpha(state.hasNext ? 1f : 0.35f);
+        miniNext.setAlpha(state.hasNext ? 1f : 0.35f);
         miniShuffle.setSelected(state.shuffle);
         miniShuffle.setImageResource(state.shuffle ? R.drawable.ic_shuffle_on : R.drawable.ic_shuffle);
         miniShuffle.setContentDescription(state.shuffle ? "Shuffle on" : "Shuffle off");
@@ -461,10 +442,7 @@ public class Launcher extends Activity {
         startService(intent);
 
         /* does not need to keep this activity */
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-            finishAndRemoveTask();
-        else
-            finish();
+        finishAndRemoveTask();
     }
 
     /**
@@ -479,7 +457,7 @@ public class Launcher extends Activity {
             intent.setClass(this, Launcher.class);
             intent.setAction(Intent.ACTION_VIEW);
             startActivity(intent);
-        } else if (requestCode == Launcher.FOLDER_REQUEST_CODE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+        } else if (requestCode == Launcher.FOLDER_REQUEST_CODE) {
             final Uri treeUri = intent.getData();
             if (treeUri == null)
                 return;

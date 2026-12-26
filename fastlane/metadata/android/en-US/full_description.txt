@@ -1,6 +1,6 @@
 This project is a light-weight, simple, yet compatible audio player.
 
-Supports Android 1.0+
+Supports Android 8.0+
 
 It allows you to play audio and video files, like how you expected to. Most importantly it is designed in hope to make it compatible with different Android versions.
 Its usage is as easy as opening or sharing the file you want to play with the app, or selecting it directly from the app. Enjoy your music!
@@ -18,7 +18,6 @@ Folder and share support
 
 - Folder-based playback on Android 5.0+
 - Temporary queue via multi-share function
-- Audio stream URLs (http/https)
 
 Features
 
@@ -29,10 +28,10 @@ Features
   We simply want a distraction-free experience for you, so you can relax and enjoy!
 
 - Compact
-  Less than half a MB in size, one of the tiniest audio player apps on Android! No need to worry about bloated apps again. (Currently less than 30 KB)
+  Less than half a MB in size, one of the tiniest audio player apps on Android! No need to worry about bloated apps again. (Currently less than 100 KB)
 
 - Unbelievably compatible
-  Strangely addicted to support, we believe that nobody should be excluded due to an older device. Therefore we have theoretical support starting all the way back from Android 1.0, and tested support on Android 2.3 and above. Isn't it amazing?
+  Strangely addicted to support, we believe that nobody should be excluded due to an older device. Therefore the app supports Android 8.0 and above. Isn't it amazing?
 
 - Clean & Simple
   No awkward layout, no hidden options and straightforward, so you can focus on the content. Enjoyment is key, right?
@@ -51,13 +50,9 @@ If you worry about size, compatibility or privacy, this is the best app for you!
 We use the foreground service permission to provide audio playing while using other apps.
 We use the notification permission for displaying playback control, as we are mainly a notification
 based music player.
-We use the internet permission to allow for audio streaming, however such function is still being
-developed, and can be very buggy.
 We use the read storage/audio permission to open the audio files. Required for older devices.
 We use the audio settings permission for the equalizer.
 
-(Beta function)
-Share a url containing a media file to Little Music Player to stream it.
 
 Issues
 

@@ -3,7 +3,6 @@ package com.martinmimigames.littlemusicplayer;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.Equalizer;
-import android.os.Build;
 
 /**
  * Small wrapper around the framework Equalizer effect.
@@ -27,15 +26,14 @@ final class EqualizerManager {
 
   static synchronized void attach(Context context, int sessionId) {
     releaseInternal();
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.GINGERBREAD)
-      return;
     try {
       appContext = context.getApplicationContext();
       final Equalizer eq = new Equalizer(0, sessionId);
+      equalizer = eq;
       final short count = eq.getNumberOfBands();
       final short[] range = eq.getBandLevelRange();
       if (count <= 0 || range == null || range.length < 2) {
-        eq.release();
+        releaseInternal();
         return;
       }
       final int[] frequencies = new int[count];
@@ -48,7 +46,6 @@ final class EqualizerManager {
         } catch (Exception ignored) {
         }
       }
-      equalizer = eq;
       attachedSessionId = sessionId;
       bandCount = count;
       bandRange = range;
@@ -108,8 +105,7 @@ final class EqualizerManager {
   }
 
   static synchronized boolean isReady() {
-    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD
-        && equalizer != null && bandCount > 0 && bandRange != null;
+    return equalizer != null && bandCount > 0 && bandRange != null;
   }
 
   static synchronized int getBandCount() {
@@ -144,6 +140,41 @@ final class EqualizerManager {
       return;
     }
     bandLevels[band] = clamped;
+    persistLevels();
+  }
+
+  static synchronized String[] getPresetNames() {
+    if (!isReady())
+      return new String[0];
+    try {
+      final int count = equalizer.getNumberOfPresets();
+      if (count <= 0)
+        return new String[0];
+      final String[] names = new String[count];
+      for (int i = 0; i < count; i++) {
+        final String name = equalizer.getPresetName((short) i);
+        names[i] = name == null || name.length() == 0 ? "Preset " + (i + 1) : name;
+      }
+      return names;
+    } catch (Exception e) {
+      return new String[0];
+    }
+  }
+
+  static synchronized void applyPreset(int preset) {
+    if (!isReady())
+      return;
+    try {
+      equalizer.usePreset((short) preset);
+    } catch (Exception ignored) {
+    }
+    for (int i = 0; i < bandCount; i++) {
+      try {
+        bandLevels[i] = clamp(equalizer.getBandLevel((short) i), bandRange[0], bandRange[1]);
+      } catch (Exception ignored) {
+        bandLevels[i] = clamp((short) 0, bandRange[0], bandRange[1]);
+      }
+    }
     persistLevels();
   }
 

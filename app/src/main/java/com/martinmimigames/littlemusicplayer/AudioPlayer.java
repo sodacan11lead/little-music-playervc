@@ -1,10 +1,8 @@
 package com.martinmimigames.littlemusicplayer;
 
 import android.media.AudioAttributes;
-import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
-import android.os.Build;
 
 import java.io.IOException;
 
@@ -33,20 +31,13 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
   public AudioPlayer(Service service, Uri location)
       throws IllegalArgumentException, IllegalStateException, SecurityException, IOException {
     this.service = service;
-    /* initiate new audio player */
     mediaPlayer = new MediaPlayer();
-
-    /* configure everything while still in Idle state, before setting the data source */
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
-      mediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
-    } else {
-      mediaPlayer.setAudioAttributes(
-          new AudioAttributes.Builder()
-              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-              .setUsage(AudioAttributes.USAGE_MEDIA)
-              .build()
-      );
-    }
+    mediaPlayer.setAudioAttributes(
+        new AudioAttributes.Builder()
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .build()
+    );
     mediaPlayer.setOnPreparedListener(this);
     mediaPlayer.setOnCompletionListener(this);
     mediaPlayer.setOnErrorListener(this);
@@ -73,11 +64,9 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
   public void onPrepared(MediaPlayer mp) {
     if (released)
       return;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD) {
-      audioSessionId = mp.getAudioSessionId();
-      if (audioSessionId != 0)
-        EqualizerManager.attach(service, audioSessionId);
-    }
+    audioSessionId = mp.getAudioSessionId();
+    if (audioSessionId != 0)
+      EqualizerManager.attach(service, audioSessionId);
     prepared = true;
     service.setState(true, false);
   }
@@ -126,18 +115,14 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
   }
 
   /**
-   * check if audio is looping, always false on < android cupcake (sdk 3)
+   * check if audio is looping
    */
   public boolean isLooping() {
     if (released || !prepared)
       return false;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CUPCAKE) {
-      try {
-        return mediaPlayer.isLooping();
-      } catch (IllegalStateException e) {
-        return false;
-      }
-    } else {
+    try {
+      return mediaPlayer.isLooping();
+    } catch (IllegalStateException e) {
       return false;
     }
   }
@@ -199,7 +184,7 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
       return;
     released = true;
     prepared = false;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD && audioSessionId != 0) {
+    if (audioSessionId != 0) {
       EqualizerManager.release(audioSessionId);
       audioSessionId = 0;
     }

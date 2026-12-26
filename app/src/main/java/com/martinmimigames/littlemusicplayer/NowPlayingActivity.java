@@ -4,16 +4,18 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.PorterDuff;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,11 +47,8 @@ public class NowPlayingActivity extends Activity {
     }
   };
 
-  @SuppressWarnings("deprecation")
   private int color(int resId) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-      return getResources().getColor(resId, getTheme());
-    return getResources().getColor(resId);
+    return getResources().getColor(resId, getTheme());
   }
 
   @Override
@@ -150,7 +149,7 @@ public class NowPlayingActivity extends Activity {
   }
 
   private void showEqualizer() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.GINGERBREAD || !EqualizerManager.isReady()) {
+    if (!EqualizerManager.isReady()) {
       Toast.makeText(this, "Equalizer not supported on this device", Toast.LENGTH_SHORT).show();
       return;
     }
@@ -171,6 +170,23 @@ public class NowPlayingActivity extends Activity {
     content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(padding, padding, padding, padding);
 
+    final TextView presetLabel = new TextView(this);
+    presetLabel.setText("Preset");
+    presetLabel.setTextSize(13f);
+    presetLabel.setTextColor(colorForeground);
+    content.addView(presetLabel);
+
+    final String[] presetNames = EqualizerManager.getPresetNames();
+    final String[] presetOptions = new String[presetNames.length + 1];
+    presetOptions[0] = "Custom";
+    System.arraycopy(presetNames, 0, presetOptions, 1, presetNames.length);
+    final Spinner presetSpinner = new Spinner(this);
+    final ArrayAdapter<String> presetAdapter = new ArrayAdapter<>(
+        this, android.R.layout.simple_spinner_item, presetOptions);
+    presetAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+    presetSpinner.setAdapter(presetAdapter);
+    content.addView(presetSpinner);
+
     final TextView[] labels = new TextView[bands];
     final SeekBar[] bars = new SeekBar[bands];
 
@@ -190,8 +206,11 @@ public class NowPlayingActivity extends Activity {
         @Override
         public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
           final short level = (short) (progress + min);
-          if (fromUser)
+          if (fromUser) {
             EqualizerManager.setBandLevel(index, level);
+            if (presetSpinner.getSelectedItemPosition() != 0)
+              presetSpinner.setSelection(0);
+          }
           labels[index].setText(formatBandLabel(frequencies, index, level));
         }
 
@@ -207,15 +226,33 @@ public class NowPlayingActivity extends Activity {
       content.addView(bar);
     }
 
+    presetSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+      @Override
+      public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+        if (position <= 0)
+          return;
+        EqualizerManager.applyPreset(position - 1);
+        for (int i = 0; i < bands; i++) {
+          bars[i].setProgress(clamp(EqualizerManager.getBandLevel(i) - min, 0, maxProgress));
+          labels[i].setText(formatBandLabel(frequencies, i, EqualizerManager.getBandLevel(i)));
+        }
+      }
+
+      @Override
+      public void onNothingSelected(AdapterView<?> parent) {
+      }
+    });
+
     final Button reset = new Button(this);
     reset.setText("Reset");
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH)
-      reset.setAllCaps(false);
+    reset.setAllCaps(false);
     reset.setBackgroundResource(R.drawable.bg_button_ghost);
     reset.setTextColor(colorForeground);
     reset.setPadding(padding, padding / 2, padding, padding / 2);
     reset.setOnClickListener(v -> {
       EqualizerManager.reset();
+      if (presetSpinner.getSelectedItemPosition() != 0)
+        presetSpinner.setSelection(0);
       for (int i = 0; i < bands; i++) {
         final int progress = clamp(EqualizerManager.getBandLevel(i) - min, 0, maxProgress);
         bars[i].setProgress(progress);
