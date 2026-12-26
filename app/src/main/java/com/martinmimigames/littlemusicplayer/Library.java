@@ -50,7 +50,8 @@ final class Library {
   static ArrayList<Song> load(Context context) {
     final ArrayList<Song> songs = new ArrayList<>();
     final String selection = MediaStore.Audio.Media.IS_MUSIC + " != 0";
-    final String sortOrder = MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC";
+    final String sortOrder = MediaStore.Audio.Media.DATE_MODIFIED + " DESC, "
+        + MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC";
     try (Cursor cursor = context.getContentResolver().query(
         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
         PROJECTION,
