@@ -47,6 +47,7 @@ public class Launcher extends Activity {
     public static final byte SKIP = 6;
     public static final byte PREVIOUS = 7;
     public static final byte SHUFFLE = 8;
+    public static final byte SEEK = 9;
     private static final int FILE_REQUEST_CODE = 44130840;
     private static final int FOLDER_REQUEST_CODE = 44130841;
     private static final int AUDIO_PERMISSION_REQUEST_CODE = 44130842;

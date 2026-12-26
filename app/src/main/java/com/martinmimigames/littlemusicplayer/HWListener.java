@@ -135,8 +135,7 @@ public class HWListener extends BroadcastReceiver implements MediaPlayerStateLis
     }
   }
 
-  void updatePlaybackState(boolean playing, long positionMs, long durationMs,
-                           boolean canPrevious, boolean canNext, boolean shuffle) {
+  void updatePlaybackState(boolean playing, long positionMs, long durationMs, boolean shuffle) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || mediaSession == null)
       return;
     try {

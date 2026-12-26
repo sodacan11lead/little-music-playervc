@@ -7,6 +7,5 @@
   <color name="foreground">#F5F5F5</color>
   <color name="secondary">#9A9A9A</color>
   <color name="accent">#00E5A0</color>
-  <color name="divider">#1F1F1F</color>
   <color name="buttonBackground">#141414</color>
 </resources>

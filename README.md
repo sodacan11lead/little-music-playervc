@@ -21,9 +21,6 @@ designed in hope to make it compatible with different Android versions.
 Its usage is as easy as opening or sharing the file you want to play with the app, or selecting it
 directly from the app. Enjoy your music!
 
-Currently partially support ```m3u```/```m3u8``` playlist files.
-More information below in section **Playlist Support**.
-
 Note that this project was originally known as *Simple Music Player*.
 
 Location of webpage:
@@ -59,18 +56,11 @@ permission if the permission is not granted.
 
   Smallest, most minimal, with the trade-off of only having the most basic features.
 
-## Playlist support
+## Folder and share support
 
-- Folder-based playlist on Android 5.0+
-- Temporary playlist via multi-share function
-- Partial ```m3u```/```m3u8``` support
-
-```m3u```/```m3u8``` features supported:
-
-- Audio stream url (```http```/```https```)
-- Absolute audio path (e.g. ```/storage/emulated/0/Music/Example.mp3```)
-- Nested ```m3u```/```m3u8``` files (Absolute path only)
-- Custom audio name via ```#EXTINF: [duration], [custom name]```. does not support duration
+- Folder-based playback on Android 5.0+
+- Temporary queue via multi-share function
+- Audio stream URLs (```http```/```https```)
 
 ## Features
 
@@ -119,14 +109,14 @@ based music player.
 We use the internet permission to allow for audio streaming, however such function is still being
 developed, and can be buggy.
 
-We use the read storage/audio/video permission to open the audio files.
-Required for older devices, and ```m3u```/```m3u8``` processing.
+We use the read storage/audio permission to open the audio files.
+Required for older devices.
+
+We use the audio settings permission for the equalizer.
 
 (Beta function)
 
 Share a url containing a media file to Little Music Player to stream it.
-
-Or use a m3u file with the stream url inside.
 
 ## Development
 
@@ -187,9 +177,7 @@ You can submit issues the following ways:
 
 - v2.11
   - New loop function for non-streaming audio
-  - Playlist support (via m3u) (does not work with relative path yet) (may require storage
-    permissions)
-  - Skip button for playlist
+  - Skip button for playback
 - v2.10
   - Support internet streaming (new internet permission)
   - Added required permissions for notifications (Android 13+)

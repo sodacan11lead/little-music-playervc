@@ -25,15 +25,10 @@ final class Playlist extends ArrayList<Playlist.Entry> {
         generator.generate(location);
     }
 
-    void generate(String title, Uri location) {
-        generator.generate(title, location);
-    }
-
     static final class Entry {
         String title;
         String artist;
         Uri location;
-        boolean canLoop;
         long duration;
         long mediaId = -1;
     }

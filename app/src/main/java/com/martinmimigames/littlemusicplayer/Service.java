@@ -28,6 +28,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
 
     static final String ACTION_PLAY_LIBRARY = "com.martinmimigames.littlemusicplayer.action.PLAY_LIBRARY";
     static final String EXTRA_SONG_ID = "song_id";
+    static final String EXTRA_SEEK_MS = "seek_ms";
 
     final HWListener hwListener;
     final Notifications notifications;
@@ -160,7 +161,12 @@ public class Service extends android.app.Service implements MediaPlayerStateList
 
         final String action = intent.getAction();
         if (action == null) {
-            onMediaControl(intent.getByteExtra(Launcher.TYPE, Launcher.NULL));
+            final byte type = intent.getByteExtra(Launcher.TYPE, Launcher.NULL);
+            if (type == Launcher.SEEK) {
+                seekTo(intent.getIntExtra(EXTRA_SEEK_MS, 0));
+                return;
+            }
+            onMediaControl(type);
             return;
         }
 
@@ -221,7 +227,6 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             entry.duration = song.duration;
             entry.mediaId = song.id;
             entry.location = song.uri();
-            entry.canLoop = true;
             playlist.add(entry);
             if (song.id == songId)
                 start = i;
@@ -481,9 +486,8 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         final boolean canPrevious = hasPreviousEntry();
 
         hwListener.updateMetadata(entry.title, entry.artist, duration);
-        hwListener.updatePlaybackState(playing, position, duration, canPrevious, canNext, shuffleEnabled);
-        notifications.show(entry.title, entry.artist, playing, position, duration,
-            canPrevious, canNext, shuffleEnabled);
+        hwListener.updatePlaybackState(playing, position, duration, shuffleEnabled);
+        notifications.show(entry.title, entry.artist, playing, position, duration, shuffleEnabled);
         NowPlaying.update(entry.title, entry.artist == null ? "" : entry.artist, entry.mediaId,
             playing, shuffleEnabled, canNext, canPrevious, position, duration);
 

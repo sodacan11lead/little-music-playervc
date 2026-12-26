@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:a="http://schemas.android.com/apk/res/android"
+  a:layout_width="match_parent"
+  a:layout_height="match_parent"
+  a:background="@color/background"
+  a:orientation="vertical">
+
+  <LinearLayout
+    a:layout_width="match_parent"
+    a:layout_height="wrap_content"
+    a:gravity="center_vertical"
+    a:orientation="horizontal"
+    a:paddingLeft="8dp"
+    a:paddingRight="16dp"
+    a:paddingTop="12dp"
+    a:paddingBottom="4dp">
+
+    <ImageButton
+      a:id="@+id/now_back"
+      a:layout_width="44dp"
+      a:layout_height="44dp"
+      a:background="?android:attr/selectableItemBackground"
+      a:contentDescription="Back"
+      a:padding="10dp"
+      a:scaleType="fitCenter"
+      a:src="@drawable/ic_back" />
+
+    <TextView
+      a:layout_width="0dp"
+      a:layout_height="wrap_content"
+      a:layout_marginLeft="4dp"
+      a:layout_weight="1"
+      a:text="Now Playing"
+      a:textColor="@color/secondary"
+      a:textSize="14sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    a:layout_width="match_parent"
+    a:layout_height="0dp"
+    a:layout_weight="1"
+    a:gravity="center"
+    a:orientation="vertical"
+    a:paddingLeft="28dp"
+    a:paddingRight="28dp">
+
+    <ImageView
+      a:id="@+id/now_art"
+      a:layout_width="196dp"
+      a:layout_height="196dp"
+      a:background="@drawable/bg_art_large"
+      a:contentDescription="@null"
+      a:padding="52dp"
+      a:scaleType="fitCenter"
+      a:src="@drawable/ic_note_accent" />
+
+    <TextView
+      a:id="@+id/now_title"
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:layout_marginTop="24dp"
+      a:ellipsize="end"
+      a:gravity="center"
+      a:maxLines="2"
+      a:text="Not playing"
+      a:textColor="@color/foreground"
+      a:textSize="22sp"
+      a:textStyle="bold" />
+
+    <TextView
+      a:id="@+id/now_artist"
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:layout_marginTop="6dp"
+      a:ellipsize="end"
+      a:gravity="center"
+      a:maxLines="1"
+      a:textColor="@color/secondary"
+      a:textSize="15sp" />
+
+    <SeekBar
+      a:id="@+id/now_seek"
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:layout_marginTop="24dp"
+      a:max="1000"
+      a:progress="0"
+      a:progressTint="@color/accent"
+      a:thumbTint="@color/accent" />
+
+    <LinearLayout
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:layout_marginTop="2dp"
+      a:orientation="horizontal">
+
+      <TextView
+        a:id="@+id/now_position"
+        a:layout_width="wrap_content"
+        a:layout_height="wrap_content"
+        a:text="0:00"
+        a:textColor="@color/secondary"
+        a:textSize="12sp" />
+
+      <View
+        a:layout_width="0dp"
+        a:layout_height="1dp"
+        a:layout_weight="1" />
+
+      <TextView
+        a:id="@+id/now_duration"
+        a:layout_width="wrap_content"
+        a:layout_height="wrap_content"
+        a:text="0:00"
+        a:textColor="@color/secondary"
+        a:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:layout_marginTop="20dp"
+      a:gravity="center"
+      a:orientation="horizontal">
+
+      <ImageButton
+        a:id="@+id/now_shuffle"
+        a:layout_width="48dp"
+        a:layout_height="48dp"
+        a:background="@drawable/bg_shuffle_button"
+        a:contentDescription="Shuffle off"
+        a:padding="12dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_shuffle" />
+
+      <ImageButton
+        a:id="@+id/now_previous"
+        a:layout_width="48dp"
+        a:layout_height="48dp"
+        a:layout_marginLeft="8dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Previous"
+        a:padding="12dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_previous" />
+
+      <ImageButton
+        a:id="@+id/now_play"
+        a:layout_width="64dp"
+        a:layout_height="64dp"
+        a:layout_marginLeft="8dp"
+        a:layout_marginRight="8dp"
+        a:background="@drawable/bg_play_accent"
+        a:contentDescription="Play or pause"
+        a:padding="18dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_play" />
+
+      <ImageButton
+        a:id="@+id/now_next"
+        a:layout_width="48dp"
+        a:layout_height="48dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Next"
+        a:padding="12dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_next" />
+
+      <View
+        a:layout_width="48dp"
+        a:layout_height="1dp" />
+    </LinearLayout>
+
+    <Button
+      a:id="@+id/now_equalizer"
+      a:layout_width="wrap_content"
+      a:layout_height="wrap_content"
+      a:layout_gravity="center_horizontal"
+      a:layout_marginTop="26dp"
+      a:background="@drawable/bg_button_ghost"
+      a:minHeight="0dp"
+      a:minWidth="0dp"
+      a:paddingBottom="12dp"
+      a:paddingLeft="24dp"
+      a:paddingRight="24dp"
+      a:paddingTop="12dp"
+      a:text="Equalizer"
+      a:textAllCaps="false"
+      a:textColor="@color/foreground"
+      a:textSize="14sp" />
+  </LinearLayout>
+
+</LinearLayout>

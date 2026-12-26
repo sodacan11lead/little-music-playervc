@@ -49,7 +49,7 @@ class Notifications {
   }
 
   void show(String title, String artist, boolean playing, long positionMs, long durationMs,
-            boolean canPrevious, boolean canNext, boolean shuffle) {
+            boolean shuffle) {
     if (title == null)
       title = "";
     if (positionMs < 0)
@@ -165,7 +165,7 @@ class Notifications {
     int flags = PendingIntent.FLAG_UPDATE_CURRENT;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
       flags |= PendingIntent.FLAG_IMMUTABLE;
-    final Intent intent = new Intent(service, Launcher.class)
+    final Intent intent = new Intent(service, NowPlayingActivity.class)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     return PendingIntent.getActivity(service, 0, intent, flags);
   }

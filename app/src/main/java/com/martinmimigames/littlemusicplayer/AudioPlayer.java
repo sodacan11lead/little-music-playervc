@@ -18,6 +18,7 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
   private final MediaPlayer mediaPlayer;
   private boolean released;
   private boolean prepared;
+  private int audioSessionId;
 
   /**
    * Initiate an audio player, throws exceptions if failed.
@@ -72,6 +73,11 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
   public void onPrepared(MediaPlayer mp) {
     if (released)
       return;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD) {
+      audioSessionId = mp.getAudioSessionId();
+      if (audioSessionId != 0)
+        EqualizerManager.attach(service, audioSessionId);
+    }
     prepared = true;
     service.setState(true, false);
   }
@@ -193,6 +199,10 @@ class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompl
       return;
     released = true;
     prepared = false;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD && audioSessionId != 0) {
+      EqualizerManager.release(audioSessionId);
+      audioSessionId = 0;
+    }
     try {
       mediaPlayer.release();
     } catch (Exception ignored) {

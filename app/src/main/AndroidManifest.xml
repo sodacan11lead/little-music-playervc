@@ -12,6 +12,7 @@
                    a:maxSdkVersion="32"/>
   <uses-permission a:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
   <uses-permission a:name="android.permission.READ_MEDIA_AUDIO"/>
+  <uses-permission a:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
 
   <application
     a:icon="@drawable/ic_launcher"
@@ -34,6 +35,10 @@
       a:name=".Service"
       a:exported="false"
       a:foregroundServiceType="mediaPlayback"/>
+
+    <activity
+      a:name=".NowPlayingActivity"
+      a:exported="false" />
 
     <activity
       a:name=".Launcher"
