@@ -1,22 +1,31 @@
-name: build
+name: Little Music Player
 
-on: workflow_dispatch
+run-name: ${{ inputs.description || github.event.head_commit.message || 'Manual APK build' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      description:
+        description: 'Short description of this build (English)'
+        required: false
+        default: 'Manual APK build'
 
 jobs:
   build:
+    name: Build debug APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: clone repo for Dockerfile
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: initalise submodules
+      - name: Initialize submodules
         run: git submodule update --init
 
-      - name: build debug apk
+      - name: Build debug APK with Docker
         run: docker build . --output .
 
-      - name: attach debug apk
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug.apk
