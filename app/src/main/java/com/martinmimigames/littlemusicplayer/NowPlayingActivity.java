@@ -5,8 +5,6 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.PorterDuff;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -38,12 +36,10 @@ public class NowPlayingActivity extends Activity {
   private int colorSecondary;
   private int colorForeground;
 
-  private final Handler handler = new Handler(Looper.getMainLooper());
-  private final Runnable ticker = new Runnable() {
+  private final NowPlaying.Listener playbackListener = new NowPlaying.Listener() {
     @Override
-    public void run() {
+    public void onPlaybackStateChanged() {
       updateUi();
-      handler.postDelayed(this, 500);
     }
   };
 
@@ -292,14 +288,13 @@ public class NowPlayingActivity extends Activity {
   @Override
   protected void onResume() {
     super.onResume();
-    handler.removeCallbacks(ticker);
+    NowPlaying.addListener(playbackListener);
     updateUi();
-    handler.postDelayed(ticker, 500);
   }
 
   @Override
   protected void onPause() {
-    handler.removeCallbacks(ticker);
+    NowPlaying.removeListener(playbackListener);
     super.onPause();
   }
 }

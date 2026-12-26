@@ -32,10 +32,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     final Notifications notifications;
     private AudioPlayer audioPlayer;
 
-    private final Playlist playlist;
-    private final ArrayList<Integer> playOrder = new ArrayList<>();
-    private int orderPosition = -1;
-    private boolean shuffleEnabled;
+    private final PlaybackQueue queue;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private int playToken;
 
@@ -84,7 +81,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     public Service() {
         hwListener = new HWListener(this);
         notifications = new Notifications(this);
-        playlist = new Playlist(this);
+        queue = new PlaybackQueue(this);
     }
 
     /**
@@ -176,9 +173,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         playToken++;
         stopProgressUpdates();
         releaseAudioPlayer();
-        playlist.clear();
-        playOrder.clear();
-        orderPosition = -1;
+        queue.clear();
 
         if (ACTION_PLAY_LIBRARY.equals(action)) {
             final long songId = intent.getLongExtra(EXTRA_SONG_ID, -1);
@@ -190,12 +185,12 @@ public class Service extends android.app.Service implements MediaPlayerStateList
                     if (token != playToken)
                         return;
                     final int startIndex = buildLibraryPlaylist(songs, songId);
-                    if (playlist.isEmpty()) {
+                    if (queue.isEmpty()) {
                         Exceptions.throwError(this, "No playable audio found.");
                         stopSelf();
                         return;
                     }
-                    buildPlayOrder(startIndex);
+                    queue.buildOrder(startIndex);
                     playCurrentEntry();
                 });
             }, "library-loader").start();
@@ -208,28 +203,28 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             case Intent.ACTION_VIEW -> {
                 final Uri data = intent.getData();
                 if (data != null)
-                    playlist.generate(data);
+                    queue.generate(data);
             }
             case Intent.ACTION_SEND -> {
                 final Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (stream != null)
-                    playlist.generate(stream);
+                    queue.generate(stream);
             }
             case Intent.ACTION_SEND_MULTIPLE -> {
                 final ArrayList<Uri> streams = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
                 if (streams != null)
-                    playlist.generate(streams);
+                    queue.generate(streams);
             }
             default -> {
             }
         }
 
-        if (playlist.isEmpty()) {
+        if (queue.isEmpty()) {
             Exceptions.throwError(this, "No playable audio found.");
             stopSelf();
             return;
         }
-        buildPlayOrder(startIndex);
+        queue.buildOrder(startIndex);
         playCurrentEntry();
     }
 
@@ -245,78 +240,11 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             entry.duration = song.duration;
             entry.mediaId = song.id;
             entry.location = song.uri();
-            playlist.add(entry);
+            queue.add(entry);
             if (song.id == songId)
                 start = i;
         }
         return start;
-    }
-
-    private void buildPlayOrder(int startIndex) {
-        playOrder.clear();
-        final int count = playlist.size();
-        if (count == 0) {
-            orderPosition = -1;
-            return;
-        }
-        if (startIndex < 0 || startIndex >= count)
-            startIndex = 0;
-        if (shuffleEnabled) {
-            playOrder.add(startIndex);
-            final ArrayList<Integer> rest = new ArrayList<>(Math.max(0, count - 1));
-            for (int i = 0; i < count; i++) {
-                if (i != startIndex)
-                    rest.add(i);
-            }
-            Collections.shuffle(rest);
-            playOrder.addAll(rest);
-            orderPosition = 0;
-        } else {
-            for (int i = 0; i < count; i++)
-                playOrder.add(i);
-            orderPosition = startIndex;
-        }
-    }
-
-    private void rebuildPlayOrderKeepingCurrent(int currentOriginalIndex) {
-        playOrder.clear();
-        final int count = playlist.size();
-        if (count == 0) {
-            orderPosition = -1;
-            return;
-        }
-        if (shuffleEnabled) {
-            playOrder.add(currentOriginalIndex);
-            final ArrayList<Integer> rest = new ArrayList<>(Math.max(0, count - 1));
-            for (int i = 0; i < count; i++) {
-                if (i != currentOriginalIndex)
-                    rest.add(i);
-            }
-            Collections.shuffle(rest);
-            playOrder.addAll(rest);
-            orderPosition = 0;
-        } else {
-            for (int i = 0; i < count; i++)
-                playOrder.add(i);
-            orderPosition = currentOriginalIndex;
-        }
-    }
-
-    private Playlist.Entry currentEntry() {
-        if (orderPosition < 0 || orderPosition >= playOrder.size())
-            return null;
-        final int index = playOrder.get(orderPosition);
-        if (index < 0 || index >= playlist.size())
-            return null;
-        return playlist.get(index);
-    }
-
-    private boolean hasNextEntry() {
-        return orderPosition >= 0 && orderPosition + 1 < playOrder.size();
-    }
-
-    private boolean hasPreviousEntry() {
-        return orderPosition > 0 && orderPosition < playOrder.size();
     }
 
     void onMediaControl(final byte action) {
@@ -351,20 +279,20 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     }
 
     private void skipNext() {
-        if (playlist.isEmpty() || orderPosition < 0)
+        if (queue.isEmpty() || queue.current() == null)
             return;
-        if (hasNextEntry()) {
+        if (queue.hasNext()) {
             playToken++;
             stopProgressUpdates();
             releaseAudioPlayer();
-            orderPosition++;
+            queue.moveNext();
             playCurrentEntry();
         }
         // At the last track the Next button stays visible but does not stop playback.
     }
 
     private void previous() {
-        if (playlist.isEmpty() || orderPosition < 0)
+        if (queue.isEmpty() || queue.current() == null)
             return;
         if (audioPlayer != null && audioPlayer.getCurrentPosition() > 3000) {
             audioPlayer.seekTo(0);
@@ -375,11 +303,11 @@ public class Service extends android.app.Service implements MediaPlayerStateList
                 stopProgressUpdates();
             return;
         }
-        if (hasPreviousEntry()) {
+        if (queue.hasPrevious()) {
             playToken++;
             stopProgressUpdates();
             releaseAudioPlayer();
-            orderPosition--;
+            queue.movePrevious();
             playCurrentEntry();
         } else if (audioPlayer != null) {
             audioPlayer.seekTo(0);
@@ -390,14 +318,12 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     }
 
     private void toggleShuffle() {
-        shuffleEnabled = !shuffleEnabled;
-        if (!playlist.isEmpty() && orderPosition >= 0 && orderPosition < playOrder.size())
-            rebuildPlayOrderKeepingCurrent(playOrder.get(orderPosition));
+        queue.toggleShuffle();
         refreshPlaybackUi(false);
     }
 
     private void playCurrentEntry() {
-        final Playlist.Entry entry = currentEntry();
+        final Playlist.Entry entry = queue.current();
         if (entry == null || entry.location == null) {
             playOrDestroy();
             return;
@@ -444,7 +370,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             mainHandler.post(() -> refreshPlaybackUi(startForeground));
             return;
         }
-        final Playlist.Entry entry = currentEntry();
+        final Playlist.Entry entry = queue.current();
         if (entry == null)
             return;
         final boolean playing = audioPlayer != null && audioPlayer.isPlaying();
@@ -454,14 +380,14 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             duration = entry.duration;
         if (duration < 0)
             duration = 0;
-        final boolean canNext = hasNextEntry();
-        final boolean canPrevious = hasPreviousEntry();
+        final boolean canNext = queue.hasNext();
+        final boolean canPrevious = queue.hasPrevious();
 
         hwListener.updateMetadata(entry.title, entry.artist, duration);
-        hwListener.updatePlaybackState(playing, position, duration, shuffleEnabled);
-        notifications.show(entry.title, entry.artist, playing, position, duration, shuffleEnabled);
+        hwListener.updatePlaybackState(playing, position, duration, queue.isShuffle());
+        notifications.show(entry.title, entry.artist, playing, position, duration, queue.isShuffle());
         NowPlaying.update(entry.title, entry.artist == null ? "" : entry.artist, entry.mediaId,
-            playing, shuffleEnabled, canNext, canPrevious, position, duration);
+            playing, queue.isShuffle(), canNext, canPrevious, position, duration);
 
         if (startForeground) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
@@ -562,9 +488,9 @@ public class Service extends android.app.Service implements MediaPlayerStateList
     boolean playNextEntry() {
         playToken++;
         stopProgressUpdates();
-        if (hasNextEntry()) {
+        if (queue.hasNext()) {
             releaseAudioPlayer();
-            orderPosition++;
+            queue.moveNext();
             playCurrentEntry();
             return true;
         }
@@ -601,9 +527,7 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             noisyReceiverRegistered = false;
         }
         abandonAudioFocus();
-        playlist.clear();
-        playOrder.clear();
-        orderPosition = -1;
+        queue.clear();
         NowPlaying.clear();
 
         super.onDestroy();

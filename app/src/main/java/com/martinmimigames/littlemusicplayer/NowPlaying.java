@@ -1,10 +1,16 @@
 package com.martinmimigames.littlemusicplayer;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
- * In-process snapshot of the current playback used by the main screen.
- * Byte-sized state: no files or databases.
+ * In-process snapshot of the current playback. Screens subscribe as listeners
+ * instead of polling it.
  */
 final class NowPlaying {
+
+  interface Listener {
+    void onPlaybackStateChanged();
+  }
 
   static final class State {
     final String title;
@@ -34,6 +40,8 @@ final class NowPlaying {
   static final State EMPTY = new State("", "", -1, false, false, false, false, 0, 0);
   static volatile State current = EMPTY;
 
+  private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+
   private NowPlaying() {
   }
 
@@ -41,9 +49,26 @@ final class NowPlaying {
                      boolean hasNext, boolean hasPrevious, long positionMs, long durationMs) {
     current = new State(title, artist, mediaId, playing, shuffle, hasNext, hasPrevious,
         positionMs, durationMs);
+    notifyListeners();
   }
 
   static void clear() {
     current = EMPTY;
+    notifyListeners();
+  }
+
+  static void addListener(Listener listener) {
+    if (listener != null && !listeners.contains(listener))
+      listeners.add(listener);
+  }
+
+  static void removeListener(Listener listener) {
+    listeners.remove(listener);
+  }
+
+  private static void notifyListeners() {
+    for (Listener listener : listeners) {
+      listener.onPlaybackStateChanged();
+    }
   }
 }

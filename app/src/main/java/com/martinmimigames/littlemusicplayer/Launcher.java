@@ -10,16 +10,12 @@ import android.graphics.PorterDuff;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -82,12 +78,10 @@ public class Launcher extends Activity {
     private int colorForeground;
     private int colorSecondary;
 
-    private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private final Runnable uiTicker = new Runnable() {
+    private final NowPlaying.Listener playbackListener = new NowPlaying.Listener() {
         @Override
-        public void run() {
+        public void onPlaybackStateChanged() {
             updateNowPlayingUi();
-            uiHandler.postDelayed(this, 500);
         }
     };
 
@@ -148,7 +142,7 @@ public class Launcher extends Activity {
             }
         });
 
-        songAdapter = new SongAdapter();
+        songAdapter = new SongAdapter(getLayoutInflater(), songs, colorAccent, colorForeground, colorSecondary);
         songList = findViewById(R.id.song_list);
         songList.setAdapter(songAdapter);
         songList.setOnItemClickListener((parent, view, position, id) -> playSong(position));
@@ -358,13 +352,6 @@ public class Launcher extends Activity {
         startService(intent);
     }
 
-    private static String formatDuration(long durationMs) {
-        final long totalSeconds = durationMs / 1000;
-        final long minutes = totalSeconds / 60;
-        final long seconds = totalSeconds % 60;
-        return String.format(Locale.US, "%d:%02d", minutes, seconds);
-    }
-
     private void updateNowPlayingUi() {
         final NowPlaying.State state = NowPlaying.current;
         if (state.title == null || state.title.length() == 0) {
@@ -412,14 +399,13 @@ public class Launcher extends Activity {
         } else {
             showPermissionNeeded();
         }
-        uiHandler.removeCallbacks(uiTicker);
+        NowPlaying.addListener(playbackListener);
         updateNowPlayingUi();
-        uiHandler.postDelayed(uiTicker, 500);
     }
 
     @Override
     protected void onPause() {
-        uiHandler.removeCallbacks(uiTicker);
+        NowPlaying.removeListener(playbackListener);
         super.onPause();
     }
 
@@ -502,56 +488,4 @@ public class Launcher extends Activity {
         }
     }
 
-    private static final class RowHolder {
-        TextView title;
-        TextView details;
-        TextView duration;
-    }
-
-    private final class SongAdapter extends BaseAdapter {
-
-        @Override
-        public int getCount() {
-            return songs.size();
-        }
-
-        @Override
-        public Library.Song getItem(int position) {
-            return songs.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return songs.get(position).id;
-        }
-
-        @Override
-        public boolean hasStableIds() {
-            return true;
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            View row = convertView;
-            if (row == null) {
-                row = getLayoutInflater().inflate(R.layout.song_row, parent, false);
-                final RowHolder holder = new RowHolder();
-                holder.title = row.findViewById(R.id.song_title);
-                holder.details = row.findViewById(R.id.song_details);
-                holder.duration = row.findViewById(R.id.song_duration);
-                row.setTag(holder);
-            }
-            final RowHolder holder = (RowHolder) row.getTag();
-            final Library.Song song = songs.get(position);
-            final NowPlaying.State state = NowPlaying.current;
-            final boolean current = state.title.length() > 0 && state.mediaId >= 0 && state.mediaId == song.id;
-            holder.title.setText(song.title);
-            holder.details.setText(song.artist);
-            holder.duration.setText(song.duration > 0 ? formatDuration(song.duration) : "");
-            holder.title.setTextColor(current ? colorAccent : colorForeground);
-            holder.details.setTextColor(colorSecondary);
-            holder.duration.setTextColor(current ? colorAccent : colorSecondary);
-            return row;
-        }
-    }
 }
