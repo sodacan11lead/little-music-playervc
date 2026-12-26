@@ -21,7 +21,7 @@ class Notifications {
    */
   public static final int NOTIFICATION_ID = 1;
   private final Service service;
-  private final NotificationManager notificationManager;
+  private NotificationManager notificationManager;
   /**
    * notification for playback control
    */
@@ -29,18 +29,24 @@ class Notifications {
 
   public Notifications(Service service) {
     this.service = service;
-    notificationManager = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
+  }
+
+  private NotificationManager getNotificationManager() {
+    if (notificationManager == null)
+      notificationManager = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
+    return notificationManager;
   }
 
   public void create() {
-    if (notificationManager == null)
+    final NotificationManager manager = getNotificationManager();
+    if (manager == null)
       return;
     final NotificationChannel notificationChannel = new NotificationChannel(
         NOTIFICATION_CHANNEL, "Playback Control", NotificationManager.IMPORTANCE_LOW);
     notificationChannel.setDescription("Notification audio controls");
     notificationChannel.setSound(null, null);
     notificationChannel.setVibrationPattern(null);
-    notificationManager.createNotificationChannel(notificationChannel);
+    manager.createNotificationChannel(notificationChannel);
   }
 
   void show(String title, String artist, boolean playing, long positionMs, long durationMs,
@@ -90,8 +96,9 @@ class Notifications {
     builder.setStyle(style);
 
     notification = builder.build();
-    if (notificationManager != null)
-      notificationManager.notify(NOTIFICATION_ID, notification);
+    final NotificationManager manager = getNotificationManager();
+    if (manager != null)
+      manager.notify(NOTIFICATION_ID, notification);
   }
 
   private String buildContentText(String artist, boolean playing, long positionMs,
@@ -138,7 +145,8 @@ class Notifications {
   }
 
   void cancel() {
-    if (notificationManager != null)
-      notificationManager.cancel(NOTIFICATION_ID);
+    final NotificationManager manager = getNotificationManager();
+    if (manager != null)
+      manager.cancel(NOTIFICATION_ID);
   }
 }
