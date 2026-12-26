@@ -11,10 +11,13 @@ import java.io.IOException;
 /**
  * audio playing logic class
  */
-class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, MediaPlayerStateListener {
+class AudioPlayer implements MediaPlayer.OnPreparedListener, MediaPlayer.OnCompletionListener,
+    MediaPlayer.OnErrorListener, MediaPlayerStateListener {
 
   private final Service service;
   private final MediaPlayer mediaPlayer;
+  private boolean released;
+  private boolean prepared;
 
   /**
    * Initiate an audio player, throws exceptions if failed.
@@ -26,57 +29,58 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
    * @throws SecurityException        when the audio file is protected and cannot be played.
    * @throws IOException              when the audio file cannot be read.
    */
-  public AudioPlayer(Service service, Uri location) throws IllegalArgumentException, IllegalStateException, SecurityException, IOException {
+  public AudioPlayer(Service service, Uri location)
+      throws IllegalArgumentException, IllegalStateException, SecurityException, IOException {
     this.service = service;
     /* initiate new audio player */
     mediaPlayer = new MediaPlayer();
 
-    /* setup player variables */
-    mediaPlayer.setDataSource(service, location);
-
+    /* configure everything while still in Idle state, before setting the data source */
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
       mediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
     } else {
       mediaPlayer.setAudioAttributes(
-        new AudioAttributes.Builder()
-          .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-          .setUsage(AudioAttributes.USAGE_MEDIA)
-          .build()
+          new AudioAttributes.Builder()
+              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+              .setUsage(AudioAttributes.USAGE_MEDIA)
+              .build()
       );
     }
-
-    mediaPlayer.setLooping(false);
-
-    /* setup listeners for further logics */
+    mediaPlayer.setOnPreparedListener(this);
     mediaPlayer.setOnCompletionListener(this);
+    mediaPlayer.setOnErrorListener(this);
+    mediaPlayer.setDataSource(service, location);
   }
 
-  @Override
-  public void run() {
-    /* get ready for playback */
+  /**
+   * Start preparing asynchronously. Callbacks are delivered on the main looper.
+   */
+  void start() {
+    if (released)
+      return;
     try {
-      mediaPlayer.prepare();
-      if (isInterrupted())
-        return;
-      service.setState(true, false);
+      mediaPlayer.prepareAsync();
     } catch (IllegalStateException e) {
-      if (isInterrupted())
+      if (released)
         return;
       Exceptions.throwError(service, Exceptions.IllegalState);
       service.playOrDestroy();
-    } catch (IOException e) {
-      if (isInterrupted())
-        return;
-      Exceptions.throwError(service, Exceptions.IO);
-      service.playOrDestroy();
     }
+  }
+
+  @Override
+  public void onPrepared(MediaPlayer mp) {
+    if (released)
+      return;
+    prepared = true;
+    service.setState(true, false);
   }
 
   /**
    * check if audio is playing
    */
   public boolean isPlaying() {
-    if (isInterrupted())
+    if (released || !prepared)
       return false;
     try {
       return mediaPlayer.isPlaying();
@@ -86,7 +90,7 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
   }
 
   int getCurrentPosition() {
-    if (isInterrupted())
+    if (released || !prepared)
       return 0;
     try {
       final int position = mediaPlayer.getCurrentPosition();
@@ -97,7 +101,7 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
   }
 
   int getDuration() {
-    if (isInterrupted())
+    if (released || !prepared)
       return -1;
     try {
       return mediaPlayer.getDuration();
@@ -107,7 +111,7 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
   }
 
   void seekTo(int positionMs) {
-    if (isInterrupted())
+    if (released || !prepared)
       return;
     try {
       mediaPlayer.seekTo(Math.max(0, positionMs));
@@ -119,7 +123,7 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
    * check if audio is looping, always false on < android cupcake (sdk 3)
    */
   public boolean isLooping() {
-    if (isInterrupted())
+    if (released || !prepared)
       return false;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CUPCAKE) {
       try {
@@ -134,15 +138,15 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
 
   @Override
   public void setState(boolean playing, boolean looping) {
-    if (isInterrupted())
+    if (released || !prepared)
       return;
     try {
+      mediaPlayer.setLooping(looping);
       if (playing) {
         mediaPlayer.start();
       } else {
         mediaPlayer.pause();
       }
-      mediaPlayer.setLooping(looping);
     } catch (IllegalStateException ignored) {
     }
   }
@@ -152,19 +156,29 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
    */
   @Override
   public void onCompletion(MediaPlayer mp) {
-    service.onMediaPlayerComplete();
+    if (!released)
+      service.onMediaPlayerComplete();
+  }
+
+  @Override
+  public boolean onError(MediaPlayer mp, int what, int extra) {
+    if (released)
+      return true;
+    Exceptions.throwError(service, Exceptions.FormatNotSupported);
+    service.playOrDestroy();
+    return true;
   }
 
   @Override
   public void onMediaPlayerDestroy() {
-    /* interrupt audio playback logic */
-    if (!isInterrupted()) {
-      interrupt();
-    }
+    interrupt();
   }
 
   @Override
   public void onMediaPlayerReset() {
+    if (released)
+      return;
+    prepared = false;
     try {
       mediaPlayer.reset();
     } catch (IllegalStateException ignored) {
@@ -174,9 +188,11 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
   /**
    * release and kill service
    */
-  @Override
-  public void interrupt() {
-    super.interrupt();
+  void interrupt() {
+    if (released)
+      return;
+    released = true;
+    prepared = false;
     try {
       mediaPlayer.release();
     } catch (Exception ignored) {

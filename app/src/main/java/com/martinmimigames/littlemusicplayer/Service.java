@@ -443,20 +443,24 @@ public class Service extends android.app.Service implements MediaPlayerStateList
         try {
             audioPlayer = new AudioPlayer(this, entry.location);
             audioPlayer.start();
-            refreshPlaybackUi(true);
         } catch (IllegalArgumentException e) {
             Exceptions.throwError(this, Exceptions.IllegalArgument);
             playOrDestroy();
+            return;
         } catch (SecurityException e) {
             Exceptions.throwError(this, Exceptions.Security);
             playOrDestroy();
+            return;
         } catch (IllegalStateException e) {
             Exceptions.throwError(this, Exceptions.IllegalState);
             playOrDestroy();
+            return;
         } catch (IOException e) {
             Exceptions.throwError(this, Exceptions.IO);
             playOrDestroy();
+            return;
         }
+        refreshPlaybackUi(true);
     }
 
     private void refreshPlaybackUi(boolean startForeground) {

@@ -81,6 +81,15 @@ public class HWListener extends BroadcastReceiver implements MediaPlayerStateLis
         }
 
         @Override
+        public void onCustomAction(String action, android.os.Bundle args) {
+          if ("shuffle".equals(action)) {
+            service.onMediaControl(Launcher.SHUFFLE);
+          } else if ("close".equals(action)) {
+            service.onMediaControl(Launcher.KILL);
+          }
+        }
+
+        @Override
         public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
           final KeyEvent event = mediaButtonIntent == null
               ? null : mediaButtonIntent.getParcelableExtra(EXTRA_KEY_EVENT);
@@ -143,6 +152,8 @@ public class HWListener extends BroadcastReceiver implements MediaPlayerStateLis
       if (durationMs > 0)
         actions |= PlaybackState.ACTION_SEEK_TO;
       state.setActions(actions);
+      state.addCustomAction("shuffle", shuffle ? "Shuffle on" : "Shuffle off", R.drawable.ic_shuffle);
+      state.addCustomAction("close", "Close", R.drawable.ic_close);
 
       final int playbackState = playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
       state.setState(playbackState, Math.max(0, positionMs), playing ? 1f : 0f);
