@@ -336,9 +336,8 @@ public class Service extends android.app.Service implements MediaPlayerStateList
             releaseAudioPlayer();
             orderPosition++;
             playCurrentEntry();
-        } else {
-            onMediaPlayerDestroy();
         }
+        // At the last track the Next button stays visible but does not stop playback.
     }
 
     private void previous() {

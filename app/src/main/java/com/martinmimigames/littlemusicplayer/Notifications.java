@@ -98,9 +98,7 @@ class Notifications {
       builder.addAction(R.drawable.ic_previous, "Previous", previousIntent);
       builder.addAction(playing ? R.drawable.ic_pause : R.drawable.ic_play,
           playing ? "Pause" : "Play", playPauseIntent);
-      if (canNext) {
-        builder.addAction(R.drawable.ic_next, "Next", nextIntent);
-      }
+      builder.addAction(R.drawable.ic_next, "Next", nextIntent);
       builder.addAction(R.drawable.ic_shuffle, shuffle ? "Shuffle on" : "Shuffle off", shuffleIntent);
       builder.addAction(R.drawable.ic_close, "Close", killIntent);
     }

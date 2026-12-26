@@ -144,11 +144,9 @@ public class HWListener extends BroadcastReceiver implements MediaPlayerStateLis
       long actions = PlaybackState.ACTION_PLAY
           | PlaybackState.ACTION_PAUSE
           | PlaybackState.ACTION_PLAY_PAUSE
+          | PlaybackState.ACTION_SKIP_TO_NEXT
+          | PlaybackState.ACTION_SKIP_TO_PREVIOUS
           | PlaybackState.ACTION_STOP;
-      if (canNext)
-        actions |= PlaybackState.ACTION_SKIP_TO_NEXT;
-      if (canPrevious)
-        actions |= PlaybackState.ACTION_SKIP_TO_PREVIOUS;
       if (durationMs > 0)
         actions |= PlaybackState.ACTION_SEEK_TO;
       state.setActions(actions);
