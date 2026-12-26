@@ -14,6 +14,8 @@ final class Playlist extends ArrayList<Playlist.Entry> {
     }
 
     void generate(ArrayList<Uri> locations) {
+        if (locations == null)
+            return;
         for (var location : locations) {
             generator.generate(location);
         }
@@ -21,6 +23,10 @@ final class Playlist extends ArrayList<Playlist.Entry> {
 
     void generate(Uri location) {
         generator.generate(location);
+    }
+
+    void generate(String title, Uri location) {
+        generator.generate(title, location);
     }
 
     static final class Entry {

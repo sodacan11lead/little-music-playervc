@@ -11,6 +11,7 @@ final class Exceptions {
   static final String Security = "File location protected, cannot be accessed.";
   static final String FormatNotSupported = "Media Player Error, maybe format not support";
   static final String UsingHttp = "Using http for streaming, may be insecure.";
+  static final String AudioFocus = "Another app is controlling audio playback.";
 
   /**
    * create and display error toast to report errors

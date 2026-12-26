@@ -56,11 +56,17 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
     /* get ready for playback */
     try {
       mediaPlayer.prepare();
+      if (isInterrupted())
+        return;
       service.setState(true, false);
     } catch (IllegalStateException e) {
+      if (isInterrupted())
+        return;
       Exceptions.throwError(service, Exceptions.IllegalState);
       service.playOrDestroy();
     } catch (IOException e) {
+      if (isInterrupted())
+        return;
       Exceptions.throwError(service, Exceptions.IO);
       service.playOrDestroy();
     }
@@ -70,15 +76,27 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
    * check if audio is playing
    */
   public boolean isPlaying() {
-    return mediaPlayer.isPlaying();
+    if (isInterrupted())
+      return false;
+    try {
+      return mediaPlayer.isPlaying();
+    } catch (IllegalStateException e) {
+      return false;
+    }
   }
 
   /**
    * check if audio is looping, always false on < android cupcake (sdk 3)
    */
   public boolean isLooping() {
+    if (isInterrupted())
+      return false;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CUPCAKE) {
-      return mediaPlayer.isLooping();
+      try {
+        return mediaPlayer.isLooping();
+      } catch (IllegalStateException e) {
+        return false;
+      }
     } else {
       return false;
     }
@@ -86,12 +104,17 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
 
   @Override
   public void setState(boolean playing, boolean looping) {
-    if (playing) {
-      mediaPlayer.start();
-    } else {
-      mediaPlayer.pause();
+    if (isInterrupted())
+      return;
+    try {
+      if (playing) {
+        mediaPlayer.start();
+      } else {
+        mediaPlayer.pause();
+      }
+      mediaPlayer.setLooping(looping);
+    } catch (IllegalStateException ignored) {
     }
-    mediaPlayer.setLooping(looping);
   }
 
   /**
@@ -112,7 +135,10 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
 
   @Override
   public void onMediaPlayerReset() {
-    mediaPlayer.reset();
+    try {
+      mediaPlayer.reset();
+    } catch (IllegalStateException ignored) {
+    }
   }
 
   /**
@@ -120,7 +146,10 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
    */
   @Override
   public void interrupt() {
-    mediaPlayer.release();
     super.interrupt();
+    try {
+      mediaPlayer.release();
+    } catch (Exception ignored) {
+    }
   }
 }
