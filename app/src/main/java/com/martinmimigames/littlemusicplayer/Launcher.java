@@ -7,16 +7,25 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.PorterDuff;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -36,6 +45,8 @@ public class Launcher extends Activity {
     public static final byte PAUSE = 4;
     public static final byte LOOP = 5;
     public static final byte SKIP = 6;
+    public static final byte PREVIOUS = 7;
+    public static final byte SHUFFLE = 8;
     private static final int FILE_REQUEST_CODE = 44130840;
     private static final int FOLDER_REQUEST_CODE = 44130841;
     private static final int AUDIO_PERMISSION_REQUEST_CODE = 44130842;
@@ -46,14 +57,40 @@ public class Launcher extends Activity {
             DocumentsContract.Document.COLUMN_MIME_TYPE
     };
 
+    private final ArrayList<Library.Song> allSongs = new ArrayList<>();
     private final ArrayList<Library.Song> songs = new ArrayList<>();
     private SongAdapter songAdapter;
     private ListView songList;
+    private View emptyState;
     private TextView libraryStatus;
     private Button libraryPermission;
+    private TextView libraryCount;
+    private EditText searchInput;
+    private View miniPlayer;
+    private TextView miniTitle;
+    private TextView miniArtist;
+    private ImageButton miniPlay;
+    private ImageButton miniNext;
+    private ImageButton miniPrevious;
+    private ImageButton miniShuffle;
+    private ProgressBar miniProgress;
     private boolean loading;
     private boolean loaded;
     private boolean permissionRequested;
+    private long lastHighlightMediaId = Long.MIN_VALUE;
+    private boolean lastHighlightPlaying;
+    private int colorAccent;
+    private int colorForeground;
+    private int colorSecondary;
+
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable uiTicker = new Runnable() {
+        @Override
+        public void run() {
+            updateNowPlayingUi();
+            uiHandler.postDelayed(this, 500);
+        }
+    };
 
     /**
      * setup screen or redirect incoming play requests to the service
@@ -70,7 +107,18 @@ public class Launcher extends Activity {
         onIntent(getIntent());
     }
 
+    @SuppressWarnings("deprecation")
+    private int color(int resId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            return getResources().getColor(resId, getTheme());
+        return getResources().getColor(resId);
+    }
+
     private void setupViews() {
+        colorAccent = color(R.color.accent);
+        colorForeground = color(R.color.foreground);
+        colorSecondary = color(R.color.secondary);
+
         findViewById(R.id.file_opener).setOnClickListener(v -> {
             final Intent fileIntent = new Intent(Intent.ACTION_GET_CONTENT);
             fileIntent.setType("audio/*");
@@ -86,15 +134,70 @@ public class Launcher extends Activity {
         }
 
         findViewById(R.id.settings_button).setOnClickListener(v -> openSettings());
+        findViewById(R.id.search_button).setOnClickListener(v -> toggleSearch());
+
+        libraryCount = findViewById(R.id.library_count);
+        searchInput = findViewById(R.id.search_input);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (loaded)
+                    applyFilter();
+            }
+        });
 
         songAdapter = new SongAdapter();
         songList = findViewById(R.id.song_list);
         songList.setAdapter(songAdapter);
         songList.setOnItemClickListener((parent, view, position, id) -> playSong(position));
 
+        emptyState = findViewById(R.id.empty_state);
         libraryStatus = findViewById(R.id.library_status);
         libraryPermission = findViewById(R.id.library_permission);
         libraryPermission.setOnClickListener(v -> onPermissionButton());
+
+        miniPlayer = findViewById(R.id.mini_player);
+        miniTitle = findViewById(R.id.mini_title);
+        miniArtist = findViewById(R.id.mini_artist);
+        miniPlay = findViewById(R.id.mini_play);
+        miniNext = findViewById(R.id.mini_next);
+        miniPrevious = findViewById(R.id.mini_previous);
+        miniShuffle = findViewById(R.id.mini_shuffle);
+        miniProgress = findViewById(R.id.mini_progress);
+        miniPlay.setOnClickListener(v -> sendControl(PLAY_PAUSE));
+        miniNext.setOnClickListener(v -> sendControl(SKIP));
+        miniPrevious.setOnClickListener(v -> sendControl(PREVIOUS));
+        miniShuffle.setOnClickListener(v -> sendControl(SHUFFLE));
+        miniShuffle.setColorFilter(colorSecondary, PorterDuff.Mode.SRC_ATOP);
+    }
+
+    private void sendControl(byte action) {
+        final Intent intent = new Intent(this, Service.class);
+        intent.putExtra(TYPE, action);
+        startService(intent);
+    }
+
+    private void toggleSearch() {
+        final boolean show = searchInput.getVisibility() != View.VISIBLE;
+        searchInput.setVisibility(show ? View.VISIBLE : View.GONE);
+        final InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (show) {
+            searchInput.requestFocus();
+            if (imm != null)
+                imm.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT);
+        } else {
+            searchInput.setText("");
+            if (imm != null)
+                imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
     }
 
     private static boolean isPlayIntent(Intent intent) {
@@ -173,19 +276,25 @@ public class Launcher extends Activity {
         }
     }
 
-    private void showMessage(String message) {
+    private void showEmptyState(String message) {
         libraryStatus.setText(message);
-        libraryStatus.setVisibility(View.VISIBLE);
+        libraryPermission.setVisibility(View.GONE);
+        emptyState.setVisibility(View.VISIBLE);
         songList.setVisibility(View.GONE);
+    }
+
+    private void showList() {
+        emptyState.setVisibility(View.GONE);
+        songList.setVisibility(View.VISIBLE);
     }
 
     private void showPermissionNeeded() {
         loaded = false;
-        if (!songs.isEmpty()) {
-            songs.clear();
-            songAdapter.notifyDataSetChanged();
-        }
-        showMessage("Allow access to your music to list the songs on this device.");
+        allSongs.clear();
+        songs.clear();
+        songAdapter.notifyDataSetChanged();
+        updateLibraryCount();
+        libraryStatus.setText("Allow access to your music to list the songs on this device.");
         final String permission = requiredAudioPermission();
         final boolean mustOpenSettings = permission != null
                 && permissionRequested
@@ -193,6 +302,8 @@ public class Launcher extends Activity {
                 && !shouldShowRequestPermissionRationale(permission);
         libraryPermission.setText(mustOpenSettings ? "Open app settings" : "Allow music access");
         libraryPermission.setVisibility(View.VISIBLE);
+        emptyState.setVisibility(View.VISIBLE);
+        songList.setVisibility(View.GONE);
     }
 
     private void loadSongs() {
@@ -200,7 +311,9 @@ public class Launcher extends Activity {
             return;
         loading = true;
         libraryPermission.setVisibility(View.GONE);
-        showMessage("Loading songs…");
+        libraryStatus.setText("Loading songs…");
+        emptyState.setVisibility(View.VISIBLE);
+        songList.setVisibility(View.GONE);
         final Context appContext = getApplicationContext();
 
         new Thread(() -> {
@@ -210,18 +323,46 @@ public class Launcher extends Activity {
                 if (isFinishing())
                     return;
                 loaded = true;
-                songs.clear();
-                songs.addAll(result);
-                songAdapter.notifyDataSetChanged();
-                if (songs.isEmpty()) {
-                    showMessage("No songs found on this device.");
-                    libraryPermission.setVisibility(View.GONE);
-                } else {
-                    libraryStatus.setVisibility(View.GONE);
-                    songList.setVisibility(View.VISIBLE);
-                }
+                allSongs.clear();
+                allSongs.addAll(result);
+                applyFilter();
             });
         }, "library-loader").start();
+    }
+
+    private void updateLibraryCount() {
+        if (!loaded) {
+            libraryCount.setText("0 songs");
+            return;
+        }
+        final String query = searchInput.getText().toString().trim();
+        if (query.length() > 0)
+            libraryCount.setText(songs.size() + " of " + allSongs.size() + " songs");
+        else
+            libraryCount.setText(allSongs.size() + (allSongs.size() == 1 ? " song" : " songs"));
+    }
+
+    private void applyFilter() {
+        final String query = searchInput.getText().toString().trim().toLowerCase(Locale.US);
+        songs.clear();
+        if (query.length() == 0) {
+            songs.addAll(allSongs);
+        } else {
+            for (Library.Song song : allSongs) {
+                if (song.title.toLowerCase(Locale.US).contains(query)
+                        || song.artist.toLowerCase(Locale.US).contains(query))
+                    songs.add(song);
+            }
+        }
+        songAdapter.notifyDataSetChanged();
+        updateLibraryCount();
+        if (songs.isEmpty()) {
+            showEmptyState(allSongs.isEmpty()
+                    ? "No songs found on this device."
+                    : "No songs match your search.");
+        } else {
+            showList();
+        }
     }
 
     private void playSong(int position) {
@@ -241,13 +382,38 @@ public class Launcher extends Activity {
         return String.format(Locale.US, "%d:%02d", minutes, seconds);
     }
 
-    private static String formatDetails(Library.Song song) {
-        final StringBuilder details = new StringBuilder(song.artist);
-        if (song.duration > 0) {
-            details.append(" - ");
-            details.append(formatDuration(song.duration));
+    private void updateNowPlayingUi() {
+        final NowPlaying.State state = NowPlaying.current;
+        if (state.title == null || state.title.length() == 0) {
+            miniPlayer.setVisibility(View.GONE);
+            if (lastHighlightMediaId != Long.MIN_VALUE) {
+                lastHighlightMediaId = Long.MIN_VALUE;
+                lastHighlightPlaying = false;
+                songAdapter.notifyDataSetChanged();
+            }
+            return;
         }
-        return details.toString();
+        miniPlayer.setVisibility(View.VISIBLE);
+        miniTitle.setText(state.title);
+        miniArtist.setText(state.artist != null && state.artist.length() > 0
+                ? state.artist : "Unknown artist");
+        miniPlay.setImageResource(state.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        miniPlay.setContentDescription(state.playing ? "Pause" : "Play");
+        miniNext.setEnabled(state.hasNext);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB)
+            miniNext.setAlpha(state.hasNext ? 1f : 0.35f);
+        miniShuffle.setColorFilter(state.shuffle ? colorAccent : colorSecondary, PorterDuff.Mode.SRC_ATOP);
+        if (state.durationMs > 0) {
+            final long progress = state.positionMs * 1000 / state.durationMs;
+            miniProgress.setProgress((int) Math.max(0, Math.min(1000, progress)));
+        } else {
+            miniProgress.setProgress(0);
+        }
+        if (lastHighlightMediaId != state.mediaId || lastHighlightPlaying != state.playing) {
+            lastHighlightMediaId = state.mediaId;
+            lastHighlightPlaying = state.playing;
+            songAdapter.notifyDataSetChanged();
+        }
     }
 
     @Override
@@ -261,6 +427,15 @@ public class Launcher extends Activity {
         } else {
             showPermissionNeeded();
         }
+        uiHandler.removeCallbacks(uiTicker);
+        updateNowPlayingUi();
+        uiHandler.postDelayed(uiTicker, 500);
+    }
+
+    @Override
+    protected void onPause() {
+        uiHandler.removeCallbacks(uiTicker);
+        super.onPause();
     }
 
     /**
@@ -348,6 +523,7 @@ public class Launcher extends Activity {
     private static final class RowHolder {
         TextView title;
         TextView details;
+        TextView duration;
     }
 
     private final class SongAdapter extends BaseAdapter {
@@ -380,12 +556,19 @@ public class Launcher extends Activity {
                 final RowHolder holder = new RowHolder();
                 holder.title = row.findViewById(R.id.song_title);
                 holder.details = row.findViewById(R.id.song_details);
+                holder.duration = row.findViewById(R.id.song_duration);
                 row.setTag(holder);
             }
             final RowHolder holder = (RowHolder) row.getTag();
             final Library.Song song = songs.get(position);
+            final NowPlaying.State state = NowPlaying.current;
+            final boolean current = state.title.length() > 0 && state.mediaId >= 0 && state.mediaId == song.id;
             holder.title.setText(song.title);
-            holder.details.setText(formatDetails(song));
+            holder.details.setText(song.artist);
+            holder.duration.setText(song.duration > 0 ? formatDuration(song.duration) : "");
+            holder.title.setTextColor(current ? colorAccent : colorForeground);
+            holder.details.setTextColor(colorSecondary);
+            holder.duration.setTextColor(current ? colorAccent : colorSecondary);
             return row;
         }
     }

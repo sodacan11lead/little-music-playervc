@@ -31,7 +31,10 @@ final class Playlist extends ArrayList<Playlist.Entry> {
 
     static final class Entry {
         String title;
+        String artist;
         Uri location;
         boolean canLoop;
+        long duration;
+        long mediaId = -1;
     }
 }

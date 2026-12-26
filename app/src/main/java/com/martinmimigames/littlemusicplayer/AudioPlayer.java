@@ -85,6 +85,36 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener, Me
     }
   }
 
+  int getCurrentPosition() {
+    if (isInterrupted())
+      return 0;
+    try {
+      final int position = mediaPlayer.getCurrentPosition();
+      return Math.max(0, position);
+    } catch (IllegalStateException e) {
+      return 0;
+    }
+  }
+
+  int getDuration() {
+    if (isInterrupted())
+      return -1;
+    try {
+      return mediaPlayer.getDuration();
+    } catch (IllegalStateException e) {
+      return -1;
+    }
+  }
+
+  void seekTo(int positionMs) {
+    if (isInterrupted())
+      return;
+    try {
+      mediaPlayer.seekTo(Math.max(0, positionMs));
+    } catch (IllegalStateException ignored) {
+    }
+  }
+
   /**
    * check if audio is looping, always false on < android cupcake (sdk 3)
    */

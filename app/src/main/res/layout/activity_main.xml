@@ -3,68 +3,287 @@
   xmlns:tools="http://schemas.android.com/tools"
   a:layout_width="match_parent"
   a:layout_height="match_parent"
-  a:orientation="vertical"
-  a:background="@color/background">
+  a:background="@color/background"
+  a:orientation="vertical">
+
+  <LinearLayout
+    a:layout_width="match_parent"
+    a:layout_height="wrap_content"
+    a:gravity="center_vertical"
+    a:orientation="horizontal"
+    a:paddingLeft="20dp"
+    a:paddingRight="8dp"
+    a:paddingTop="14dp"
+    a:paddingBottom="4dp">
+
+    <LinearLayout
+      a:layout_width="0dp"
+      a:layout_height="wrap_content"
+      a:layout_weight="1"
+      a:orientation="vertical">
+
+      <TextView
+        a:id="@+id/library_title"
+        a:layout_width="wrap_content"
+        a:layout_height="wrap_content"
+        a:text="Library"
+        a:textColor="@color/foreground"
+        a:textSize="28sp"
+        a:textStyle="bold" />
+
+      <TextView
+        a:id="@+id/library_count"
+        a:layout_width="wrap_content"
+        a:layout_height="wrap_content"
+        a:text="0 songs"
+        a:textColor="@color/secondary"
+        a:textSize="13sp" />
+    </LinearLayout>
+
+    <ImageButton
+      a:id="@+id/search_button"
+      a:layout_width="44dp"
+      a:layout_height="44dp"
+      a:background="?android:attr/selectableItemBackground"
+      a:contentDescription="Search songs"
+      a:padding="10dp"
+      a:scaleType="fitCenter"
+      a:src="@drawable/ic_search" />
+
+    <ImageButton
+      a:id="@+id/settings_button"
+      a:layout_width="44dp"
+      a:layout_height="44dp"
+      a:background="?android:attr/selectableItemBackground"
+      a:contentDescription="Settings"
+      a:padding="10dp"
+      a:scaleType="fitCenter"
+      a:src="@drawable/ic_settings" />
+  </LinearLayout>
+
+  <EditText
+    a:id="@+id/search_input"
+    a:layout_width="match_parent"
+    a:layout_height="44dp"
+    a:layout_marginLeft="16dp"
+    a:layout_marginRight="16dp"
+    a:layout_marginTop="8dp"
+    a:layout_marginBottom="4dp"
+    a:background="@drawable/bg_search"
+    a:hint="Search songs or artists"
+    a:inputType="text"
+    a:maxLines="1"
+    a:paddingLeft="16dp"
+    a:paddingRight="16dp"
+    a:textColor="@color/foreground"
+    a:textColorHint="@color/secondary"
+    a:textSize="15sp"
+    a:visibility="gone" />
 
   <LinearLayout
     a:layout_width="match_parent"
     a:layout_height="wrap_content"
     a:orientation="horizontal"
-    a:padding="6dp">
+    a:paddingLeft="16dp"
+    a:paddingRight="16dp"
+    a:paddingTop="4dp"
+    a:paddingBottom="4dp">
 
     <Button
       a:id="@+id/file_opener"
       a:layout_width="0dp"
       a:layout_height="wrap_content"
+      a:layout_marginRight="4dp"
       a:layout_weight="1"
+      a:background="@drawable/bg_button_ghost"
+      a:minHeight="0dp"
+      a:minWidth="0dp"
+      a:paddingBottom="10dp"
+      a:paddingTop="10dp"
       a:text="Open audio"
+      a:textAllCaps="false"
+      a:textColor="@color/foreground"
       a:textSize="13sp" />
 
     <Button
       a:id="@+id/folder_opener"
       a:layout_width="0dp"
       a:layout_height="wrap_content"
+      a:layout_marginLeft="4dp"
       a:layout_weight="1"
+      a:background="@drawable/bg_button_ghost"
+      a:minHeight="0dp"
+      a:minWidth="0dp"
+      a:paddingBottom="10dp"
+      a:paddingTop="10dp"
       a:text="Folder"
+      a:textAllCaps="false"
+      a:textColor="@color/foreground"
       a:textSize="13sp"
       a:visibility="gone" />
-
-    <Button
-      a:id="@+id/settings_button"
-      a:layout_width="0dp"
-      a:layout_height="wrap_content"
-      a:layout_weight="1"
-      a:text="Settings"
-      a:textSize="13sp" />
   </LinearLayout>
 
-  <TextView
-    a:id="@+id/library_status"
+  <FrameLayout
     a:layout_width="match_parent"
     a:layout_height="0dp"
-    a:layout_weight="1"
-    a:gravity="center"
-    a:padding="24dp"
-    a:text="Loading songs…"
-    a:textSize="16sp" />
+    a:layout_weight="1">
 
-  <Button
-    a:id="@+id/library_permission"
+    <ListView
+      a:id="@+id/song_list"
+      a:layout_width="match_parent"
+      a:layout_height="match_parent"
+      a:clipToPadding="false"
+      a:divider="@null"
+      a:dividerHeight="0dp"
+      a:listSelector="?android:attr/selectableItemBackground"
+      a:paddingBottom="8dp"
+      a:paddingTop="4dp"
+      a:visibility="gone"
+      tools:ignore="UnusedAttribute" />
+
+    <LinearLayout
+      a:id="@+id/empty_state"
+      a:layout_width="match_parent"
+      a:layout_height="match_parent"
+      a:gravity="center"
+      a:orientation="vertical"
+      a:padding="32dp">
+
+      <TextView
+        a:id="@+id/library_status"
+        a:layout_width="match_parent"
+        a:layout_height="wrap_content"
+        a:gravity="center"
+        a:text="Loading songs…"
+        a:textColor="@color/secondary"
+        a:textSize="16sp" />
+
+      <Button
+        a:id="@+id/library_permission"
+        a:layout_width="wrap_content"
+        a:layout_height="wrap_content"
+        a:layout_marginTop="16dp"
+        a:background="@drawable/bg_button_accent"
+        a:minHeight="0dp"
+        a:minWidth="0dp"
+        a:paddingLeft="22dp"
+        a:paddingRight="22dp"
+        a:paddingTop="12dp"
+        a:paddingBottom="12dp"
+        a:text="Allow music access"
+        a:textAllCaps="false"
+        a:textColor="#00120D"
+        a:textSize="15sp"
+        a:visibility="gone" />
+    </LinearLayout>
+  </FrameLayout>
+
+  <LinearLayout
+    a:id="@+id/mini_player"
     a:layout_width="match_parent"
     a:layout_height="wrap_content"
-    a:layout_margin="12dp"
-    a:text="Allow music access"
-    a:textSize="15sp"
-    a:visibility="gone" />
+    a:background="@drawable/bg_mini_player"
+    a:orientation="vertical"
+    a:visibility="gone">
 
-  <ListView
-    a:id="@+id/song_list"
-    a:layout_width="match_parent"
-    a:layout_height="0dp"
-    a:layout_weight="1"
-    a:divider="@null"
-    a:dividerHeight="0dp"
-    a:visibility="gone"
-    tools:ignore="UnusedAttribute" />
+    <LinearLayout
+      a:layout_width="match_parent"
+      a:layout_height="wrap_content"
+      a:gravity="center_vertical"
+      a:orientation="horizontal"
+      a:paddingLeft="12dp"
+      a:paddingRight="6dp"
+      a:paddingTop="10dp"
+      a:paddingBottom="8dp">
+
+      <ImageView
+        a:layout_width="40dp"
+        a:layout_height="40dp"
+        a:background="@drawable/bg_art"
+        a:contentDescription="@null"
+        a:padding="9dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_note_accent" />
+
+      <LinearLayout
+        a:layout_width="0dp"
+        a:layout_height="wrap_content"
+        a:layout_marginLeft="10dp"
+        a:layout_marginRight="4dp"
+        a:layout_weight="1"
+        a:orientation="vertical">
+
+        <TextView
+          a:id="@+id/mini_title"
+          a:layout_width="match_parent"
+          a:layout_height="wrap_content"
+          a:ellipsize="end"
+          a:maxLines="1"
+          a:text="Not playing"
+          a:textColor="@color/foreground"
+          a:textSize="15sp"
+          a:textStyle="bold" />
+
+        <TextView
+          a:id="@+id/mini_artist"
+          a:layout_width="match_parent"
+          a:layout_height="wrap_content"
+          a:ellipsize="end"
+          a:maxLines="1"
+          a:textColor="@color/secondary"
+          a:textSize="12sp" />
+      </LinearLayout>
+
+      <ImageButton
+        a:id="@+id/mini_previous"
+        a:layout_width="38dp"
+        a:layout_height="38dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Previous"
+        a:padding="8dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_previous" />
+
+      <ImageButton
+        a:id="@+id/mini_play"
+        a:layout_width="42dp"
+        a:layout_height="42dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Play or pause"
+        a:padding="9dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_play" />
+
+      <ImageButton
+        a:id="@+id/mini_next"
+        a:layout_width="38dp"
+        a:layout_height="38dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Next"
+        a:padding="8dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_next" />
+
+      <ImageButton
+        a:id="@+id/mini_shuffle"
+        a:layout_width="38dp"
+        a:layout_height="38dp"
+        a:background="?android:attr/selectableItemBackground"
+        a:contentDescription="Shuffle"
+        a:padding="8dp"
+        a:scaleType="fitCenter"
+        a:src="@drawable/ic_shuffle" />
+    </LinearLayout>
+
+    <ProgressBar
+      a:id="@+id/mini_progress"
+      style="?android:attr/progressBarStyleHorizontal"
+      a:layout_width="match_parent"
+      a:layout_height="3dp"
+      a:max="1000"
+      a:progress="0"
+      a:progressTint="@color/accent"
+      tools:targetApi="lollipop" />
+  </LinearLayout>
 
 </LinearLayout>
